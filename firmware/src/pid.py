@@ -9,6 +9,10 @@ class PID:
         error = setpoint - measured
         derivative = 0.0 if self.prev_error is None else (error - self.prev_error) / dt
         self.prev_error = error
-        self.integral += error * dt
+        integral = self.integral + error * dt
+        out = self.kp * error + self.ki * integral + self.kd * derivative
+        # anti-windup: integral ditahan saat output jenuh dan error mendorong ke arah jenuh
+        if not ((out > self.out_max and error > 0) or (out < self.out_min and error < 0)):
+            self.integral = integral
         out = self.kp * error + self.ki * self.integral + self.kd * derivative
         return max(self.out_min, min(self.out_max, out))
